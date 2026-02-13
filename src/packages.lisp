@@ -51,6 +51,9 @@
    #:wasi-exit-code
    #:instantiate-with-wasi
 
+   ;; Compiler
+   #:*enable-compiler*
+
    ;; Module structure accessors (for inspection)
    #:wasm-module
    #:wasm-module-types

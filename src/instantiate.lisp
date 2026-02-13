@@ -241,6 +241,10 @@ Returns a wasm-module-instance."
           (push (cons name (cons kind value)) exports)))
       (setf (wasm-module-instance-exports mi) (nreverse exports)))
 
+    ;; Phase 6.5: Compile functions
+    (when *enable-compiler*
+      (compile-module-functions mi))
+
     ;; Phase 7: Execute start function
     (when (wasm-module-start module)
       (let ((fi (module-instance-get-func mi (wasm-module-start module))))

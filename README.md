@@ -6,7 +6,7 @@ Passes 100% of the WebAssembly MVP spec tests (24,877/24,877 non-skipped).
 
 ## Installation
 
-Requires SBCL. Symlink or copy to your local-projects:
+Requires SBCL (tested with 2.6.1). Symlink or copy to your local-projects:
 
 ```sh
 ln -s /path/to/cl-wasm ~/.roswell/lisp/quicklisp/local-projects/cl-wasm
@@ -189,19 +189,23 @@ The 15 skipped tests are all `assert_exhaustion` (stack overflow detection). The
 
 ## Performance
 
-CoreMark 1.0 benchmark (aarch64 Linux, SBCL 2.5.11):
+CoreMark 1.0 benchmark (aarch64 Linux, SBCL 2.6.1):
 
 | Runtime | CoreMark | vs Native |
 |---|---|---|
 | Native C (GCC -O2) | 35,350 | 1.00x |
 | wasmtime (JIT) | 29,447 | 0.83x |
-| cl-wasm (interpreter) | 67 | 0.0019x |
+| cl-wasm (compiler) | 1,147 | 0.032x |
+| cl-wasm (interpreter) | 72 | 0.0020x |
 
-cl-wasm is a tree-walking interpreter with cons-allocated tagged values on every instruction. Adequate for correctness-critical workloads (cryptography, protocol implementations) where throughput is not the primary concern. See "Potential Improvements" below for optimization directions.
+The compiler is enabled by default. Set `cl-wasm:*enable-compiler*` to `nil` before instantiation to use the interpreter. Functions that fail to compile fall back to the interpreter automatically.
+
+Note: Each compiled function is a separate CL closure produced by `(compile nil ...)`. Instantiating many large modules in a single image can consume significant heap. If memory is a concern, disable the compiler for bulk loading.
 
 ## Architecture
 
-- **Tree-walking interpreter** -- instructions are decoded into struct trees at load time. Every operation conses tagged value pairs `(:i32 . n)` and stack cells.
+- **Wasm-to-CL compiler** -- compiles Wasm functions to native CL closures via `(compile nil ...)` at instantiation time. Uses a simple-vector stack with fixnum stack pointer, SBCL type declarations for unboxed i32 arithmetic, and CL `block`/`tagbody` for Wasm control flow.
+- **Tree-walking interpreter** -- fallback for functions the compiler cannot handle. Instructions are decoded into struct trees at load time.
 - **Full validation** -- binary reader performs complete type validation (stack typing, control flow, index bounds) per the spec.
 - **No external dependencies** -- pure ANSI CL with SBCL-specific workarounds for IEEE 754 edge cases only.
 
@@ -217,10 +221,9 @@ None of these are currently implemented: fixed-width SIMD, memory64, threads/ato
 
 ### Potential Improvements
 
-- **Bytecode compiler** -- compile Wasm functions to CL closures or SBCL-native code at instantiation time
-- **Flat operand stack** -- replace cons-list with a pre-allocated vector
-- **Tagged fixnum encoding** -- encode i32 values as shifted fixnums to avoid cons allocation
-- **Register-based dispatch** -- reduce stack manipulation overhead
+- **Register allocation** -- reduce stack manipulation overhead with virtual registers
+- **Inlining of small Wasm functions** -- eliminate call overhead for leaf functions
+- **Direct memory access** -- SAP-based memory operations to replace byte-at-a-time access
 
 ## License
 

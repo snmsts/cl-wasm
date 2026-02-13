@@ -16,6 +16,8 @@
 (defconstant +i32-mask+ #xFFFFFFFF)
 (defconstant +i64-mask+ #xFFFFFFFFFFFFFFFF)
 
+(declaim (inline i32-val i64-val i32-signed i64-signed))
+
 (defun i32-val (n)
   "Wrap N to unsigned i32 range."
   (logand n +i32-mask+))
@@ -26,7 +28,8 @@
 
 (defun i32-signed (n)
   "Interpret unsigned i32 as signed."
-  (if (>= n #x80000000) (- n #x100000000) n))
+  (declare (type fixnum n))
+  (the fixnum (if (>= n #x80000000) (- n #x100000000) n)))
 
 (defun i64-signed (n)
   "Interpret unsigned i64 as signed."

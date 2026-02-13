@@ -14,7 +14,8 @@
   (type nil :type wasm-functype)       ; function type
   (module-instance nil)                ; back-reference to module instance
   (code nil)                           ; wasm-func (decoded) or host function
-  (host-function nil))                 ; non-nil for host functions
+  (host-function nil)                  ; non-nil for host functions
+  (compiled-raw nil))                  ; raw calling convention: (caller-stk caller-sp) -> new-sp
 
 (defun make-wasm-func-instance (type module-instance code)
   "Create a Wasm function instance."

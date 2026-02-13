@@ -25,6 +25,7 @@
    (:file "memory")
    (:file "store")
    (:file "interpreter")
+   (:file "compiler")
    (:file "host")
    (:file "instantiate")
    (:file "api")
